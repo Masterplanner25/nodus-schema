@@ -14,7 +14,7 @@ No required external dependencies — pure stdlib.
 > `python -c "import nodus_schema; print(nodus_schema.__file__)"` to confirm
 > which is active.
 
-> **Status:** v0.1.0 — prepared, not yet published.
+> **Status:** v0.1.0 — published on [PyPI](https://pypi.org/project/nodus-schema/).
 
 ---
 
