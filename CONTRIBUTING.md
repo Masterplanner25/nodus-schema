@@ -2,11 +2,11 @@
 
 ## Note on naming
 
-This is the standalone `nodus-schema` package. The nodus-lang runtime ships a
-separate in-tree `nodus_schema` package (`src/nodus_schema/`) with different
-exports (`SyscallSpec`, `HandlerContract`). Check
-`python -c "import nodus_schema; print(nodus_schema.__file__)"` to confirm
-which is active in your environment.
+This is the standalone `nodus-schema` package (module `nodus_schema`). The
+nodus-lang runtime has a separate in-tree package, `nodus_lang_schema`
+(`src/nodus_lang_schema/` in the language repo), with different exports
+(`SyscallSpec`, `HandlerContract`). It was renamed from `nodus_schema` so the
+two no longer collide; the two share no code.
 
 ## Setup
 
@@ -26,8 +26,9 @@ pytest tests/ -q
 
 - Python 3.11+
 - No required external dependencies (stdlib only)
-- Simple-form schemas (`{"field": "type_string"}`) must normalize to JSON
-  Schema objects inside `validate_payload` — keep this invariant
+- `validate_payload` reads only `required` and `properties[*].type`. A flat
+  `{"field": "type_string"}` schema is not normalised today, so it validates
+  nothing (every payload passes)
 - `SchemaRegistry` is thread-safe — use `threading.Lock` for any new state
 - `is_stable_version` must match only `vN` form (no alpha/beta suffixes)
 

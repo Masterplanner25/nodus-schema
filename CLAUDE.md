@@ -2,8 +2,9 @@
 
 ## What this is, and where it sits
 
-A small schema library: `validate_payload` (JSON-Schema object form or the flat
-`{"field": "type"}` form, returning a list of error strings), `parse_versioned_name`,
+A small schema library: `validate_payload` (JSON-Schema object form, returning a list of
+error strings; a flat `{"field": "type"}` dict validates nothing, see Rules),
+`parse_versioned_name`,
 `resolve_version`, `is_stable_version`, and a thread-safe `SchemaRegistry` of
 `SchemaEntry` objects. Published to **PyPI** as `nodus-schema`. Pure stdlib, no required
 dependencies.
@@ -36,12 +37,11 @@ clean today; keep it that way.
 
 ## Rules
 
-- **`README.md` and `CONTRIBUTING.md` are stale on the naming note**: both still say the
-  language ships an in-tree `nodus_schema` at `src/nodus_schema/`. It is
-  `nodus_lang_schema` now (see above). Trust this file, or check the language repo's
-  `src/`, over those two.
-- Simple-form schemas are normalised to JSON-Schema objects inside `validate_payload`;
-  keep that invariant (CONTRIBUTING.md).
+- **Simple-form schemas are not normalised.** The docs used to promise that a flat
+  `{"field": "type"}` schema is turned into a JSON-Schema object inside
+  `validate_payload`; the code has never done it (unchanged since 0.1.0), so a flat
+  schema has no `required`/`properties` and every payload passes. The docs now say so
+  (2026-12-05); the code-side gap is reported, not fixed.
 - `is_stable_version` matches only `vN`; `v1alpha1`, `v1beta2` and the like are unstable.
 - `SchemaRegistry` guards its state with a `threading.Lock`; new state goes under it.
 

@@ -2,17 +2,16 @@
 
 **Versioned ABI schema validation, parsing, and registry for Nodus AI systems.**
 
-Validates payloads against simple-form or JSON Schema object definitions,
-parses versioned surface names (`sys.v1.domain.action`), and maintains a
+Validates payloads against a JSON-Schema-style object definition (`required`
+plus per-field `type`), parses versioned names (`v1.domain.action`), and maintains a
 thread-safe `SchemaRegistry` of versioned schemas with stability tracking.
 No required external dependencies — pure stdlib.
 
-> **Note on naming:** This is the standalone `nodus-schema` package
-> (`C:\dev\nodus-schema`). The nodus-lang runtime also ships an in-tree
-> `nodus_schema` package (`src/nodus_schema/`) with `SyscallSpec`,
-> `HandlerContract`, and `VALID_EFFECTS`. The two are distinct; check
-> `python -c "import nodus_schema; print(nodus_schema.__file__)"` to confirm
-> which is active.
+> **Note on naming:** This is the standalone `nodus-schema` package, imported
+> as `nodus_schema`. The nodus-lang runtime has its own in-tree schema package,
+> `nodus_lang_schema` (`src/nodus_lang_schema/` in the language repo), with
+> `SyscallSpec` and `HandlerContract`. It was renamed from `nodus_schema` so the
+> two no longer collide when both are installed. They share no code.
 
 > **Status:** v0.1.0 — published on [PyPI](https://pypi.org/project/nodus-schema/).
 
@@ -32,8 +31,8 @@ pip install nodus-schema
 |---|---|
 | `validate_payload` | Validate a dict against a schema; returns list of error strings |
 | `validate_input` / `validate_output` | Aliases for `validate_payload` |
-| `parse_versioned_name` | Parse `"sys.v1.domain.action"` → `(version, action)` |
-| `resolve_version` | Find best compatible version from available set |
+| `parse_versioned_name` | Parse `"v1.domain.action"` → `(version, action)` |
+| `resolve_version` | Return the requested version if available, else a fallback version (default `"v1"`), else `None` |
 | `is_stable_version` | True for `"v1"`, `"v2"`, etc. (not alpha/beta) |
 | `SchemaEntry` | One versioned schema with stability and deprecation state |
 | `SchemaRegistry` | Thread-safe registry of `SchemaEntry` objects |
@@ -61,20 +60,29 @@ errors = validate_payload(schema, {"age": 30})
 # ["Missing required field: 'name'"]
 
 errors = validate_payload(schema, {"name": "Alice", "age": "thirty"})
-# ["Field 'age': expected type 'integer', got 'str'"]
+# ["Field 'age': expected integer, got str"]
 ```
 
-### Simple-form schema
-
-A flat `{field: type_string}` dict is also accepted:
-
-```python
-errors = validate_payload({"key": "str", "value": "any"}, {"key": "hello"})
-# [] — "any" allows any type
-```
+Only `required` and each property's `type` are checked. The top-level `type`,
+nested schemas and other JSON Schema keywords are not. A field whose `type` is
+not one of the supported strings is not checked. An empty schema accepts
+anything; a payload that is not a dict gives `["Payload must be a dict, got <type>"]`.
 
 Supported type strings: `string`/`str`, `integer`/`int`, `number`/`float`,
-`boolean`/`bool`, `object`/`map`/`dict`, `array`/`list`, `null`/`nil`, `any`.
+`boolean`/`bool`, `object`/`dict`, `array`/`list`. `bool` values do not count
+as `integer` or `number`.
+
+### Flat `{field: type}` schemas are not validated
+
+A flat dict such as `{"key": "str"}` has no `required` or `properties` key, so
+`validate_payload` finds nothing to check and returns `[]` for every payload:
+
+```python
+errors = validate_payload({"key": "str"}, {})
+# [] — nothing is checked, even though "key" is missing
+```
+
+Write the object form instead: `{"required": ["key"], "properties": {"key": {"type": "str"}}}`.
 
 ---
 
@@ -83,11 +91,17 @@ Supported type strings: `string`/`str`, `integer`/`int`, `number`/`float`,
 ```python
 from nodus_schema import parse_versioned_name, resolve_version, is_stable_version
 
-version, action = parse_versioned_name("sys.v1.memory.write")
-# ("v1", "memory.write")
+version, action = parse_versioned_name("v1.memory.write")
+# ("v1", "memory.write") — raises ValueError unless the name starts with "vN."
 
-best = resolve_version("v1", available={"v1", "v2"}, fallback=True)
-# "v1"
+best = resolve_version("v1", frozenset({"v1", "v2"}))
+# "v1" — the requested version is available
+
+best = resolve_version("v3", frozenset({"v1", "v2"}))
+# "v1" — not available, so the fallback (default "v1", SYSCALL_VERSION_FALLBACK)
+
+best = resolve_version("v3", frozenset({"v2"}), fallback=None)
+# None — neither the requested version nor a fallback is available
 
 is_stable_version("v1")      # True
 is_stable_version("v1alpha1") # False
@@ -105,24 +119,29 @@ registry = SchemaRegistry()
 registry.register(SchemaEntry(
     name="memory.write",
     version="v1",
-    input_schema={"key": "str", "value": "any"},
-    output_schema={"stored": "bool"},
+    input_schema={"required": ["key"], "properties": {"key": {"type": "str"}}},
+    output_schema={"properties": {"stored": {"type": "bool"}}},
     stable=True,
     deprecated=False,
 ))
 
-entry = registry.get("memory.write", version="v1")  # SchemaEntry | None
-versions = registry.versions("memory.write")         # ["v1"]
-all_entries = registry.list()                        # list[SchemaEntry]
+entry = registry.get("v1.memory.write")   # SchemaEntry | None, keyed by full_name
+versions = registry.versions()            # frozenset({"v1"}): every registered version
+all_entries = registry.list()             # list[SchemaEntry], deprecated ones excluded
+everything = registry.list(include_deprecated=True)
 ```
+
+Entries are keyed by `entry.full_name` (`"<version>.<name>"`); registering the
+same full name again replaces the entry. `SchemaEntry` also has
+`deprecated_since` and `replacement` fields. The registry stores schemas; it
+does not validate against them, so pass `entry.input_schema` to
+`validate_payload` yourself.
 
 ---
 
 ## Design
 
-- **No required dependencies.** Pure stdlib (`json`, `threading`, `dataclasses`).
-- **Simple-form schemas.** Flat `{field: type}` dicts are normalized to JSON
-  Schema objects automatically.
+- **No required dependencies.** Pure stdlib (`re`, `threading`, `dataclasses`).
 - **Thread-safe.** `SchemaRegistry` uses `threading.Lock`.
 
 ---
