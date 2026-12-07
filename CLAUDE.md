@@ -3,7 +3,7 @@
 ## What this is, and where it sits
 
 A small schema library: `validate_payload` (JSON-Schema object form, returning a list of
-error strings; a flat `{"field": "type"}` dict validates nothing, see Rules),
+error strings; a flat `{"field": "type"}` dict means every field is required, see Rules),
 `parse_versioned_name`,
 `resolve_version`, `is_stable_version`, and a thread-safe `SchemaRegistry` of
 `SchemaEntry` objects. Published to **PyPI** as `nodus-schema`. Pure stdlib, no required
@@ -50,11 +50,15 @@ it. If the job is renamed, the protection rule has to change with it.
 
 ## Rules
 
-- **Simple-form schemas are not normalised.** The docs used to promise that a flat
-  `{"field": "type"}` schema is turned into a JSON-Schema object inside
-  `validate_payload`; the code has never done it (unchanged since 0.1.0), so a flat
-  schema has no `required`/`properties` and every payload passes. The docs now say so
-  (2026-12-05); the code-side gap is reported, not fixed.
+- **Flat schemas are normalised, and unknown types raise** (#3, after 0.1.0; until then
+  a flat schema checked nothing and an unknown type was skipped).
+  - `normalize_schema` treats a schema as flat only when it has none of
+    `_OBJECT_FORM_KEYS` (the JSON-Schema keys) and all its values are strings; every
+    key becomes required.
+  - `_check_schema_types` raises `ValueError` for a property `type` outside
+    `_TYPE_MAP`, before the payload is looked at. A property with no `type` stays
+    unconstrained.
+  - Raising is deliberate: a schema mistake shouldn't hide among payload errors.
 - `is_stable_version` matches only `vN`; `v1alpha1`, `v1beta2` and the like are unstable.
 - `SchemaRegistry` guards its state with a `threading.Lock`; new state goes under it.
 

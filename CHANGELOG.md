@@ -7,6 +7,32 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+**Two kinds of schema that accepted everything now check payloads** (#3):
+- A flat `{"field": "type"}` schema now means every field is required, with that type.
+  A payload that passed it before can now get errors.
+- A type string the validator doesn't support (`"strng"`, `"any"`) now raises
+  `ValueError` from `validate_payload` (and `validate_input` / `validate_output`). It
+  used to be skipped silently.
+
+Under the README's Compatibility rules, rejecting what was accepted makes the next
+release a minor (0.2.0).
+
+### Fixed
+
+- **#3: a flat `{field: type}` schema, or an unknown type string, validated
+  nothing.** `validate_payload` read only `required` and `properties`, so a flat schema
+  such as `{"key": "str"}` checked nothing and every payload passed, although the 0.1.0
+  docs said flat schemas were converted. A property whose `type` wasn't in the map was
+  skipped, so a typo made the constraint inert with no signal. Now:
+  - the new `normalize_schema()`, which `validate_payload` calls first, converts a flat
+    schema into the object form, with every field required. A schema with any
+    JSON-Schema key (`required`, `properties`, `type`, `title`, `items`, ...) is left
+    as it is, so `{"type": "object"}` isn't read as a field named `type`;
+  - every property's `type` is checked before the payload is looked at, and an
+    unsupported one raises `ValueError` naming the field, whether or not the payload
+    has it. A property with no `type` is still unconstrained;
+  - `null` / `none` is now a supported type (matches `None`).
+
 ### Added
 
 - **`py.typed`.** The package already had type hints, but without this marker mypy

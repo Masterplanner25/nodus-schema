@@ -64,25 +64,46 @@ errors = validate_payload(schema, {"name": "Alice", "age": "thirty"})
 ```
 
 Only `required` and each property's `type` are checked. The top-level `type`,
-nested schemas and other JSON Schema keywords are not. A field whose `type` is
-not one of the supported strings is not checked. An empty schema accepts
-anything; a payload that is not a dict gives `["Payload must be a dict, got <type>"]`.
+nested schemas and other JSON Schema keywords are not. A property with no `type`
+is not type-checked. An empty schema accepts anything; a payload that is not a
+dict gives `["Payload must be a dict, got <type>"]`.
 
-Supported type strings: `string`/`str`, `integer`/`int`, `number`/`float`,
-`boolean`/`bool`, `object`/`dict`, `array`/`list`. `bool` values do not count
-as `integer` or `number`.
+Supported type strings, case-insensitive: `string`/`str`, `integer`/`int`,
+`number`/`float`, `boolean`/`bool`, `object`/`dict`, `array`/`list`, and
+`null`/`none` (the value `None`). `bool` values do not count as `integer` or
+`number`.
 
-### Flat `{field: type}` schemas are not validated
-
-A flat dict such as `{"key": "str"}` has no `required` or `properties` key, so
-`validate_payload` finds nothing to check and returns `[]` for every payload:
+**A type it doesn't support raises `ValueError`**, naming the field: it's a
+mistake in the schema, not the payload, so it isn't mixed into the error list.
+Every property is checked, whether or not the payload has it:
 
 ```python
-errors = validate_payload({"key": "str"}, {})
-# [] — nothing is checked, even though "key" is missing
+validate_payload({"properties": {"name": {"type": "strng"}}}, {"name": "Alice"})
+# ValueError: Field 'name': unknown type 'strng' in schema (supported: ...)
 ```
 
-Write the object form instead: `{"required": ["key"], "properties": {"key": {"type": "str"}}}`.
+### Flat `{field: type}` schemas
+
+A flat dict such as `{"key": "str", "n": "int"}` means **every field is
+required**, with that type:
+
+```python
+validate_payload({"key": "str"}, {})
+# ["Missing required field: 'key'"]
+
+validate_payload({"key": "str"}, {"key": 5})
+# ["Field 'key': expected string, got int"]
+```
+
+`normalize_schema(schema)` returns the object form it is read as. A schema is
+taken as flat only when it has no JSON-Schema key (`required`, `properties`,
+`type`, `title`, `description`, `items`, `enum`, `$schema`, ...) and all its values
+are strings, so a flat schema can't have a field named after one of those keys:
+use the object form for that.
+
+Through 0.1.0 a flat schema checked nothing and every payload passed, though the
+docs said it was converted, and an unsupported type string was silently skipped
+(#3).
 
 ---
 

@@ -27,8 +27,8 @@ pytest tests/ -q
 - Python 3.11+
 - No required external dependencies (stdlib only)
 - `validate_payload` reads only `required` and `properties[*].type`. A flat
-  `{"field": "type_string"}` schema is not normalised today, so it validates
-  nothing (every payload passes)
+  `{"field": "type_string"}` schema is converted by `normalize_schema` (every field
+  required). An unsupported type string raises `ValueError`; never skip it
 - `SchemaRegistry` is thread-safe — use `threading.Lock` for any new state
 - `is_stable_version` must match only `vN` form (no alpha/beta suffixes)
 
