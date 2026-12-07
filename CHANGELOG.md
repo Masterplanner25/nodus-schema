@@ -7,6 +7,19 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **`py.typed`.** The package already had type hints, but without this marker mypy
+  and other type checkers ignored them in an installed copy.
+- **PyPI metadata.** Adds classifiers (Python 3.11–3.13, `Typing :: Typed`), keywords,
+  and Changelog and Issues links. `license` is now the SPDX expression `"MIT"` rather
+  than the deprecated `{ text = ... }` table.
+- **README: "Compatibility".** Lists what callers rely on (the exports, what
+  `validate_payload` accepts and its messages, the name format) and which changes
+  break them.
+- **Ruff's rule set is pinned** (`E4`, `E7`, `E9`, `F`, the defaults before ruff 0.17),
+  so `ruff check`, which CI now runs, gives the same result on any ruff version.
+
 ---
 
 ## [0.1.0] — 2026-05-31
