@@ -37,11 +37,12 @@ jobs:
             python$v -m pytest -q
           done
 
-      # Ruff isn't configured here, but the code is clean, and CLAUDE.md asks
-      # to keep it that way.
+      # Pinned, like the other Nodus repos: the rule set is fixed in
+      # pyproject.toml, and the version is fixed here, so a ruff release can't
+      # change the result.
       - name: Ruff
         run: |
-          python -m pip install --quiet ruff
+          python -m pip install --quiet ruff==0.17.6
           python -m ruff check .
 
       # The release uploads these files as built, so check here that they

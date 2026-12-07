@@ -40,7 +40,7 @@ a separate change.
 **CI** (`.github/workflows/ci.yml`, since 2026-12-06) has one job, **`test`**, the
 required status check on `main` (branches up to date, applied to admins). It runs:
 - pytest on Python 3.11, 3.12 and 3.13;
-- `ruff check .` (latest ruff, with the pinned rule set);
+- `ruff check .` with `ruff==0.17.6` and the pinned rule set, as in the other Nodus repos;
 - the build, `twine check`, and `.github/wheel_smoke.py` against the installed wheel.
   The smoke test runs the README's three examples (validation, versioned names, the
   registry) and checks their documented results, error strings included.
