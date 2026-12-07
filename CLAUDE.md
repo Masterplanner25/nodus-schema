@@ -31,9 +31,19 @@ cd C:\dev\nodus-schema
 & "C:/dev/Coding Language/.venv/Scripts/python.exe" -m ruff check .
 ```
 
-The language's `.venv` has this package installed editable. **There is no CI in this
-repo**: a local run is the only check before merge. Ruff is not configured here, but it is
-clean today; keep it that way.
+The language's `.venv` has this package installed editable. Ruff is not configured here,
+but it is clean, and CI now enforces that.
+
+**CI** (`.github/workflows/ci.yml`, since 2026-12-06) has one job, **`test`**, the
+required status check on `main` (branches up to date, applied to admins). It runs:
+- pytest on Python 3.11, 3.12 and 3.13;
+- `ruff check .`;
+- the build, `twine check`, and `.github/wheel_smoke.py` against the installed wheel.
+  The smoke test runs the README's three examples (validation, versioned names, the
+  registry) and checks their documented results, error strings included.
+
+There is no `dependents` job: nodus-sdk declares this package but imports nothing from
+it. If the job is renamed, the protection rule has to change with it.
 
 ## Rules
 
@@ -56,8 +66,9 @@ Published on PyPI by hand; no tags or GitHub releases exist for past versions.
 
 1. `CHANGELOG.md` `[Unreleased]` → `[X.Y.Z] — date`; bump `pyproject.toml`.
 2. Run the suite. PR to `main` and merge it (`main` requires a PR).
-3. Clear `dist/` (it holds older builds), then `python -m build` from a clean tree and
-   `python -m twine check dist/*`.
+3. Build from a clean `git worktree` of the merged `main` into a scratch directory:
+   `python -m build` → `python -m twine check`. Update the README and `llms.txt` status
+   lines in the release PR.
 4. `python -m twine upload dist/nodus_schema-X.Y.Z*`. The account-scoped token lives in
    `~/.pypirc`. **Never write a token into any file in any repo.**
 5. Tag `vX.Y.Z` and create the GitHub release **only after** the upload succeeds.
@@ -66,7 +77,8 @@ Published on PyPI by hand; no tags or GitHub releases exist for past versions.
 
 ## Repo mechanics
 
-- **Default branch is `main`**, and merging requires a PR. Branch, PR, the user merges.
+- **Default branch is `main`, and it is protected** (since 2026-12-06): a PR, the `test`
+  check and an up-to-date branch are required, for admins too. Branch, PR, the user merges.
 - Commit with the `Co-Authored-By: Claude <model you are running> <noreply@anthropic.com>`
   trailer.
 - A commit or PR body with `fix`/`close`/`resolve` before `#N` closes issue N on merge, even

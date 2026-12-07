@@ -139,6 +139,32 @@ does not validate against them, so pass `entry.input_schema` to
 
 ---
 
+## Compatibility
+
+What code depends on:
+- **The exports and their signatures**: `validate_payload`, `parse_versioned_name`,
+  `resolve_version`, `is_stable_version`, `SchemaRegistry`, `SchemaEntry`.
+- **What `validate_payload` accepts and rejects, and its error strings.** Callers
+  match on messages such as `Missing required field: 'name'`, and a schema that
+  passed a payload yesterday is expected to pass it today.
+- **The versioned-name format** (`vN.action`), what counts as stable, and
+  `SchemaEntry.full_name` (`"<version>.<name>"`), which keys the registry.
+
+**What counts as breaking:**
+
+| Change | Effect on existing code | Kind |
+|---|---|---|
+| An export, argument or `SchemaEntry` field removed or renamed | Callers break | Breaking |
+| `validate_payload` rejects a payload it used to accept, or an error message changes | Callers' checks or matching change | Breaking (behaviour) |
+| The name format, the stable rule, or `full_name` changes | Names parse or key differently | Breaking (behaviour) |
+| A new keyword checked only when present, or a new export | None | Compatible |
+
+Before 1.0, a compatible change takes a patch release and a breaking change a
+minor release (0.x → 0.x+1). A breaking change's CHANGELOG entry opens by saying
+what breaks.
+
+---
+
 ## Design
 
 - **No required dependencies.** Pure stdlib (`re`, `threading`, `dataclasses`).
