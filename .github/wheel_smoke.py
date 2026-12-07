@@ -29,6 +29,16 @@ assert validate_payload(schema, {"age": 30}) == ["Missing required field: 'name'
 assert validate_payload(schema, {"name": "Alice", "age": "thirty"}) == [
     "Field 'age': expected integer, got str"]
 
+# Flat schemas (every field required) and an unsupported type (#3).
+assert validate_payload({"key": "str"}, {}) == ["Missing required field: 'key'"]
+assert validate_payload({"key": "str"}, {"key": 5}) == ["Field 'key': expected string, got int"]
+try:
+    validate_payload({"properties": {"name": {"type": "strng"}}}, {"name": "Alice"})
+except ValueError as exc:
+    assert "Field 'name': unknown type 'strng'" in str(exc), exc
+else:
+    raise AssertionError("an unknown type did not raise")
+
 # Versioned name parsing.
 assert parse_versioned_name("v1.memory.write") == ("v1", "memory.write")
 assert resolve_version("v1", frozenset({"v1", "v2"})) == "v1"
