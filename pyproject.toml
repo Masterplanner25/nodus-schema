@@ -42,5 +42,11 @@ include = ["nodus_schema*"]
 [tool.setuptools.package-data]
 nodus_schema = ["py.typed"]
 
+# The rule set is explicit so the result doesn't depend on the ruff version:
+# ruff 0.17 widened its defaults (UP, I, RUF). These are the earlier defaults,
+# which the code passes; adopting more rules is a separate change.
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

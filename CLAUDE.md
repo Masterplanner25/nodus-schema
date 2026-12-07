@@ -31,13 +31,16 @@ cd C:\dev\nodus-schema
 & "C:/dev/Coding Language/.venv/Scripts/python.exe" -m ruff check .
 ```
 
-The language's `.venv` has this package installed editable. Ruff is not configured here,
-but it is clean, and CI now enforces that.
+The language's `.venv` has this package installed editable. **Ruff's rule set is pinned**
+in `pyproject.toml` (`[tool.ruff.lint] select = ["E4", "E7", "E9", "F"]`), and CI enforces
+it. Without that, the result depended on the ruff version: 0.17 widened the defaults
+(`UP`, `I`, `RUF`) and found 11 issues in code that 0.15 passed. Adopting more rules is
+a separate change.
 
 **CI** (`.github/workflows/ci.yml`, since 2026-12-06) has one job, **`test`**, the
 required status check on `main` (branches up to date, applied to admins). It runs:
 - pytest on Python 3.11, 3.12 and 3.13;
-- `ruff check .`;
+- `ruff check .` (latest ruff, with the pinned rule set);
 - the build, `twine check`, and `.github/wheel_smoke.py` against the installed wheel.
   The smoke test runs the README's three examples (validation, versioned names, the
   registry) and checks their documented results, error strings included.
