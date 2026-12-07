@@ -7,6 +7,10 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+---
+
+## [0.2.0] — 2026-12-06
+
 **Two kinds of schema that accepted everything now check payloads** (#3):
 - A flat `{"field": "type"}` schema now means every field is required, with that type.
   A payload that passed it before can now get errors.
@@ -95,4 +99,5 @@ code does not have.)
 
 - **No required dependencies** — pure stdlib.
 
+[0.2.0]: https://github.com/Masterplanner25/nodus-schema/releases/tag/v0.2.0
 [0.1.0]: https://pypi.org/project/nodus-schema/0.1.0/
