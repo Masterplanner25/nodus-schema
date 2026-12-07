@@ -13,7 +13,7 @@ No required external dependencies — pure stdlib.
 > `SyscallSpec` and `HandlerContract`. It was renamed from `nodus_schema` so the
 > two no longer collide when both are installed. They share no code.
 
-> **Status:** v0.1.0 — published on [PyPI](https://pypi.org/project/nodus-schema/).
+> **Status:** v0.2.0 — published on [PyPI](https://pypi.org/project/nodus-schema/).
 
 ---
 
